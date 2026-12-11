@@ -117,6 +117,47 @@ slide aside to make room. The numbers stay in place and the windows move, so
 `SUPER`+`n` follows the new order, and you stay on the desktop you were on.
 Needs the Lua config (all moves go to Hyprland as one Lua call).
 
+While the pointer is on the strip, the ring around the selected window in the
+big view hides, so the only highlight is the one under the pointer. The
+selection stays: the keys still act on it, and the ring comes back on the
+window under the pointer once it returns to the big view.
+
+## Settings
+
+The Spaces strip previews have a few optional extras, all off by default, and
+the selection ring's width can be set. They live in the plugin's own entry in
+`~/.config/omarchy/shell.json`, the object in `plugins` whose `id` is
+`henri.missioncontrol`. The plugin only reads that file; changes apply live,
+also while the overview is open. With every extra on and a thicker ring:
+
+```json
+{
+  "id": "henri.missioncontrol",
+  "stripSpread": true,
+  "stripOverflow": 0.10,
+  "stripSpreadMax": "auto",
+  "stripDepth": true,
+  "stripTallPreviews": true,
+  "stripWindowClick": true,
+  "stripWindowHover": true,
+  "selectionWidth": 6,
+  "selectionColor": "accent"
+}
+```
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `stripSpread` | `false` | Overlapping windows in a preview are spread apart, so each one shows |
+| `stripOverflow` | `0.10` | How far spread windows may reach past the preview, as a share of it, to the sides (half that below); 0 to 0.25, 0 keeps them inside when they fit. Only used with `stripSpread` |
+| `stripSpreadMax` | `auto` | How many of a desktop's most recent windows a spread preview shows; auto shows as many as stay readable at the preview's size, at most 6 and at least 2; the rest show as +N. A number is 1 to 12, rounded. Only used with `stripSpread` |
+| `stripDepth` | `false` | Spread windows cast a shadow, have a thin edge and sit above the preview's border; the desktop behind them darkens a step |
+| `stripTallPreviews` | `false` | Previews use up to the full strip height; the numbers sit below the previews |
+| `stripWindowClick` | `false` | Clicking a window in a preview focuses that window instead of switching desktop |
+| `stripWindowHover` | `false` | The pointer on a window in a preview outlines that window in the selection colour, like the selection ring, and the preview's own border stays at rest |
+| `stripCurrentBorder` | `true` | The desktop you are on gets the bright border. `false`: only its number marks it, so the only bright border is the one under the pointer |
+| `selectionWidth` | about 3 px, scaled to the screen | Width of the ring around the selected window in the big view only (the window outline in a preview stays thin), in px; 1 to 12, rounded. The ring sits outside the window, so it frames the whole window |
+| `selectionColor` | `"accent"` | Colour of the ring around the selected window in the big view and of the window outline in a preview, as a theme role that follows a theme switch: `"accent"` (the theme accent) or `"foreground"` (the theme text colour), or another role of the shell's palette (`"muted"`, `"urgent"`, `"background"`). A literal colour such as `"#ffffff"`, `"white"` or `"#ccffffff"` overrides the theme; an invalid value keeps the accent |
+
 ## Requirements
 
 Nothing to install — everything it uses ships with Omarchy.
