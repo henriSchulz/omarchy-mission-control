@@ -972,6 +972,12 @@ Item {
   // Windows have arrived. Expensive work (live capture of every other desktop)
   // waits for this so it does not compete with the animation for frames.
   readonly property bool settled: root.expanded && root.progress >= 1
+  // Opened by a swipe, Hyprland gives this surface no pointer focus until the
+  // cursor moves: the gesture holds it. A click on the window under a still
+  // cursor then went to the real window behind. A 0 px move makes Hyprland
+  // look again. Lua only; the legacy parser has no "move to where it is".
+  onSettledChanged: if (root.settled && Hyprland.usingLua)
+    Hyprland.dispatch("hl.dsp.cursor.move(hl.get_cursor_pos())")
 
   function lerp(a, b, t) {
     return a + (b - a) * t;
@@ -3500,16 +3506,27 @@ Item {
                   }
                 }
 
+                // The selection follows the pointer only once the windows have
+                // settled. A copy that slid under a still cursor during the
+                // shrink is already hovered by then, so hovered never changes
+                // again: check once more when the windows settle.
+                function selectIfHovered() {
+                  if (winHover.hovered && root.settled && win.page === 0 && Math.abs(root.slide) < 0.01 && panel.dragWindow < 0) {
+                    panel.keyRepeat = false;
+                    root.showSelection = true;
+                    panel.selected = win.idx;
+                  }
+                }
+                Connections {
+                  target: root
+                  function onSettledChanged() { body.selectIfHovered(); }
+                }
                 HoverHandler {
                   id: winHover
                   // Only once the windows have settled: during the shrink they are
                   // sliding under a stationary pointer, so every window they pass
                   // under would grab the selection.
-                  onHoveredChanged: if (hovered && root.settled && win.page === 0 && Math.abs(root.slide) < 0.01 && panel.dragWindow < 0) {
-                    panel.keyRepeat = false;
-                    root.showSelection = true;
-                    panel.selected = win.idx;
-                  }
+                  onHoveredChanged: body.selectIfHovered()
                 }
 
                 TapHandler {
