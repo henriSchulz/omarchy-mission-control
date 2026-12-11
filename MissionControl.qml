@@ -3468,9 +3468,26 @@ Item {
                     // and live only once settled -- the same rules the strip
                     // thumbnails follow (every frame of another desktop is a
                     // render Hyprland does just for us).
-                    captureSource: win.page === 0 || root.shown ? win.handle.wayland : null
+                    //
+                    // `stalled`: Hyprland can end a live capture with an error
+                    // (the screen turning off is one cause), and Quickshell then
+                    // ends the stream for good. This context outlives the
+                    // overview, so without a restart the window stays empty in
+                    // every later open, with only its border showing.
+                    property bool stalled: false
+                    captureSource: !copy.stalled && (win.page === 0 || root.shown) ? win.handle.wayland : null
                     live: root.shown && (win.page === 0 || root.settled)
                     paintCursor: false
+                    onStopped: copy.stalled = true
+
+                    // Null drops the dead context and the next source makes a
+                    // fresh one. Quick while the overview is up; slow while
+                    // hidden, where a screen that is off fails every try.
+                    Timer {
+                      running: copy.stalled
+                      interval: root.shown ? 300 : 30000
+                      onTriggered: copy.stalled = false
+                    }
                   }
 
                   // Selected (keyboard or pointer): the tile hover, scale 1.02
