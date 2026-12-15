@@ -1636,6 +1636,9 @@ Item {
       }
 
       function deskById(id) {
+        // Special workspaces carry id -1, the same value as "no desktop".
+        if (id < 0)
+          return null;
         const all = Hyprland.workspaces.values || [];
         for (let i = 0; i < all.length; i++)
           if (all[i].id === id)
