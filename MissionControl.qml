@@ -3468,9 +3468,36 @@ Item {
                     // and live only once settled -- the same rules the strip
                     // thumbnails follow (every frame of another desktop is a
                     // render Hyprland does just for us).
-                    captureSource: win.page === 0 || root.shown ? win.handle.wayland : null
+                    //
+                    // `stalled`: Hyprland can fail a capture (a window caught
+                    // the moment it maps, the screen turning off), and
+                    // Quickshell then drops that capture for good. It never
+                    // emits the view's `stopped()` (only the internal context's,
+                    // which just deletes it), so the only trace is `hasContent`
+                    // false with a source still set. This context outlives the
+                    // overview, so without a restart the window stays empty in
+                    // every later open, with only its border showing.
+                    property bool stalled: false
+                    captureSource: !copy.stalled && (win.page === 0 || root.shown) ? win.handle.wayland : null
                     live: root.shown && (win.page === 0 || root.settled)
                     paintCursor: false
+
+                    // A first frame takes 2-3 frames; none after a second means
+                    // the capture is dead. Slow while hidden, where a screen
+                    // that is off fails every try.
+                    Timer {
+                      running: !copy.stalled && copy.captureSource !== null && !copy.hasContent
+                      interval: root.shown ? 1000 : 30000
+                      onTriggered: copy.stalled = true
+                    }
+
+                    // Null drops the dead context and the next source makes a
+                    // fresh one.
+                    Timer {
+                      running: copy.stalled
+                      interval: 300
+                      onTriggered: copy.stalled = false
+                    }
                   }
 
                   // Selected (keyboard or pointer): the tile hover, scale 1.02
